@@ -1,0 +1,13 @@
+# Vivado working folder, recreated by Scripts/create_project.tcl
+Work_Dir/
+# Build results, recreated by Scripts/build.tcl
+Output/
+Doc/reports/
+# Vivado and simulator leftovers
+.Xil/
+xsim.dir/
+*.jou
+*.log
+*.pb
+*.wdb
+*.ppm

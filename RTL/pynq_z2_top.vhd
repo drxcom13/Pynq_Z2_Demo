@@ -1,0 +1,192 @@
+-- PYNQ-Z2: HDMI test patterns, buttons, LEDs, debug over JTAG.
+-- PL-only design, the processor (PS) is not used.
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.video_pkg.all;
+
+entity pynq_z2_top is
+  generic (
+    G_DEBUG      : boolean  := true;    -- false: no ILA/VIO cores (simulation)
+    G_BTN_STABLE : positive := 743750   -- 10 ms
+  );
+  port (
+    sysclk        : in  std_logic;                    -- 125 MHz from the Ethernet PHY
+    btn           : in  std_logic_vector(1 downto 0);
+    led           : out std_logic_vector(3 downto 0);
+    led4_r, led4_g, led4_b : out std_logic;
+    led5_r, led5_g, led5_b : out std_logic;
+    hdmi_tx_clk_p : out std_logic;
+    hdmi_tx_clk_n : out std_logic;
+    hdmi_tx_d_p   : out std_logic_vector(2 downto 0);
+    hdmi_tx_d_n   : out std_logic_vector(2 downto 0);
+    hdmi_tx_hpdn  : in  std_logic                     -- hot-plug detect, inverted on the board
+  );
+end entity;
+
+architecture rtl of pynq_z2_top is
+
+  component vio_debug
+    port (
+      clk        : in  std_logic;
+      probe_in0  : in  std_logic_vector(0 downto 0);
+      probe_in1  : in  std_logic_vector(0 downto 0);
+      probe_in2  : in  std_logic_vector(1 downto 0);
+      probe_in3  : in  std_logic_vector(2 downto 0);
+      probe_in4  : in  std_logic_vector(0 downto 0);
+      probe_in5  : in  std_logic_vector(15 downto 0);
+      probe_out0 : out std_logic_vector(1 downto 0);
+      probe_out1 : out std_logic_vector(0 downto 0);
+      probe_out2 : out std_logic_vector(2 downto 0);
+      probe_out3 : out std_logic_vector(0 downto 0);
+      probe_out4 : out std_logic_vector(3 downto 0)
+    );
+  end component;
+
+  component ila_video
+    port (
+      clk    : in std_logic;
+      probe0 : in std_logic_vector(10 downto 0);
+      probe1 : in std_logic_vector(10 downto 0);
+      probe2 : in std_logic_vector(0 downto 0);
+      probe3 : in std_logic_vector(0 downto 0);
+      probe4 : in std_logic_vector(0 downto 0);
+      probe5 : in std_logic_vector(23 downto 0);
+      probe6 : in std_logic_vector(1 downto 0);
+      probe7 : in std_logic_vector(0 downto 0)
+    );
+  end component;
+
+  signal clk_pix, clk_x5, rst, locked : std_logic;
+  signal timing, timing_q : t_timing := C_TIMING_IDLE;
+  signal video     : t_video;
+  signal frame_end : std_logic;
+
+  signal btn_level, btn_press : std_logic_vector(1 downto 0);
+  signal hpd_sync  : std_logic_vector(1 downto 0) := "00";
+  signal vbtn_q    : std_logic_vector(1 downto 0) := "00";
+  signal press     : std_logic_vector(1 downto 0) := "00"; -- physical or virtual
+  signal pattern   : unsigned(2 downto 0) := (others => '0');
+  signal pat_sel   : std_logic_vector(2 downto 0) := (others => '0');
+  signal pause     : std_logic := '0';
+  signal frame_cnt : unsigned(15 downto 0) := (others => '0');
+  signal led_auto  : std_logic_vector(3 downto 0);
+  signal pwm_cnt   : unsigned(7 downto 0) := (others => '0');
+  signal pwm       : std_logic := '0';
+
+  signal vio_btn    : std_logic_vector(1 downto 0) := "00";
+  signal vio_pat_en : std_logic_vector(0 downto 0) := "0";
+  signal vio_pat    : std_logic_vector(2 downto 0) := "000";
+  signal vio_led_en : std_logic_vector(0 downto 0) := "0";
+  signal vio_led    : std_logic_vector(3 downto 0) := "0000";
+
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of hpd_sync : signal is "TRUE";
+begin
+
+  u_clk : entity work.clk_rst
+    port map (sysclk => sysclk, clk_pix => clk_pix, clk_x5 => clk_x5,
+              rst_pix => rst, locked => locked);
+
+  ---------------------------------------------------------------- video
+  u_timing : entity work.video_timing
+    port map (clk => clk_pix, rst => rst, timing => timing, frame_end => frame_end);
+
+  u_pattern : entity work.pattern_gen
+    port map (clk => clk_pix, rst => rst, timing => timing, frame_end => frame_end,
+              pattern => pat_sel, pause => pause, video => video);
+
+  -- Future t_video source multiplexer goes here (HDMI input, camera)
+
+  u_hdmi : entity work.hdmi_tx
+    port map (clk_pix => clk_pix, clk_x5 => clk_x5, rst => rst, video => video,
+              clk_p => hdmi_tx_clk_p, clk_n => hdmi_tx_clk_n,
+              d_p => hdmi_tx_d_p, d_n => hdmi_tx_d_n);
+
+  ---------------------------------------------------------------- buttons
+  g_btn : for i in 0 to 1 generate
+    u_btn : entity work.button
+      generic map (G_STABLE => G_BTN_STABLE)
+      port map (clk => clk_pix, rst => rst, btn => btn(i),
+                level => btn_level(i), pressed => btn_press(i));
+  end generate;
+
+  process (clk_pix)
+  begin
+    if rising_edge(clk_pix) then
+      hpd_sync <= hpd_sync(0) & (not hdmi_tx_hpdn);
+      vbtn_q   <= vio_btn;
+      press    <= btn_press or (vio_btn and not vbtn_q);
+      timing_q <= timing; -- aligned with video for the ILA
+      pwm_cnt  <= pwm_cnt + 1;
+      if pwm_cnt < 24 then pwm <= '1'; else pwm <= '0'; end if;
+
+      if rst = '1' then
+        pattern   <= (others => '0');
+        pause     <= '0';
+        frame_cnt <= (others => '0');
+      else
+        if press(0) = '1' then pattern <= pattern + 1; end if;
+        if press(1) = '1' then pause <= not pause; end if;
+        if frame_end = '1' then frame_cnt <= frame_cnt + 1; end if;
+      end if;
+
+      if vio_pat_en = "1" then
+        pat_sel <= vio_pat;
+      else
+        pat_sel <= std_logic_vector(pattern);
+      end if;
+    end if;
+  end process;
+
+  ---------------------------------------------------------------- LEDs
+  led_auto(0) <= frame_cnt(5);  -- blinks at about 1 Hz: video is being generated
+  led_auto(1) <= locked;        -- clocks locked
+  led_auto(2) <= hpd_sync(1);   -- monitor connected
+  led_auto(3) <= pause;         -- animation paused
+  led <= vio_led when vio_led_en = "1" else led_auto;
+
+  -- LD4: pattern number as a colour (R = bit 2, G = bit 1, B = bit 0)
+  led4_r <= pwm and pat_sel(2);
+  led4_g <= pwm and pat_sel(1);
+  led4_b <= pwm and pat_sel(0);
+  -- LD5: green = BTN0 pressed, blue = BTN1 pressed
+  led5_r <= '0';
+  led5_g <= pwm and btn_level(0);
+  led5_b <= pwm and btn_level(1);
+
+  ---------------------------------------------------------------- debug (JTAG)
+  gen_debug : if G_DEBUG generate
+    signal locked_v, hpd_v, pause_v, de_v, hs_v, vs_v, fe_v : std_logic_vector(0 downto 0);
+    signal x_v, y_v : std_logic_vector(10 downto 0);
+    signal pat_v    : std_logic_vector(2 downto 0);
+    signal frame_v  : std_logic_vector(15 downto 0);
+  begin
+    locked_v(0) <= locked;
+    hpd_v(0)    <= hpd_sync(1);
+    pause_v(0)  <= pause;
+    de_v(0)     <= video.de;
+    hs_v(0)     <= video.hs;
+    vs_v(0)     <= video.vs;
+    fe_v(0)     <= frame_end;
+    x_v         <= std_logic_vector(timing_q.x);
+    y_v         <= std_logic_vector(timing_q.y);
+    pat_v       <= pat_sel;
+    frame_v     <= std_logic_vector(frame_cnt);
+
+    u_vio : vio_debug
+      port map (
+        clk => clk_pix,
+        probe_in0 => locked_v, probe_in1 => hpd_v, probe_in2 => btn_level,
+        probe_in3 => pat_v, probe_in4 => pause_v, probe_in5 => frame_v,
+        probe_out0 => vio_btn, probe_out1 => vio_pat_en, probe_out2 => vio_pat,
+        probe_out3 => vio_led_en, probe_out4 => vio_led);
+
+    u_ila : ila_video
+      port map (
+        clk => clk_pix,
+        probe0 => x_v, probe1 => y_v, probe2 => de_v, probe3 => hs_v,
+        probe4 => vs_v, probe5 => video.rgb, probe6 => press, probe7 => fe_v);
+  end generate;
+
+end architecture;
