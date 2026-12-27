@@ -2,7 +2,7 @@
 
 HDMI test patterns at 1280x720 @ 60 Hz on the PYNQ-Z2 board (xc7z020clg400-1), with buttons, LEDs and debug over JTAG. Built with Vivado 2021.2, written in VHDL. The video logic runs in the PL. The processor (PS) supplies the clock and runs no program.
 
-**Status:** simulated and built with timing met. On the board the clock and frame rate are verified over JTAG; the picture on a monitor is not confirmed yet.
+**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware.
 
 ## Block diagram
 
@@ -106,6 +106,7 @@ Every video source produces the `t_video` type from `video_pkg.vhd`, and every o
 
 ## Notes
 
+- No picture and LD2 off while LD1 is on means the monitor is not detected on HDMI OUT. Check the socket and try another cable first.
 - The pixel clock is exactly 74.25 MHz, derived from the 100 MHz PS clock by one MMCM.
 - The signal is in DVI mode: video only, no audio.
 - The 125 MHz clock on pin H16 is not used. It comes from the Ethernet PHY and was measured to drop out about every 3 seconds with no processor code running, which reset the design each time.
