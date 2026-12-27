@@ -18,22 +18,26 @@ set_property target_language VHDL [current_project]
 set_property simulator_language Mixed [current_project]
 
 add_files -norecurse [glob -directory [file join $root RTL] *.vhd]
-add_files -fileset constrs_1 -norecurse [list [file join $root Constraints pynq_z2.xdc]]
+add_files -fileset constrs_1 -norecurse [glob [file join $root Constraints]/*.xdc]
+set_property -dict {USED_IN_SYNTHESIS false PROCESSING_ORDER LATE} [get_files clock_crossing.xdc]
 add_files -fileset sim_1 -norecurse [glob -directory [file join $root Testbenches] *.vhd]
-set_property file_type {VHDL 2008} [get_files tb_top.vhd]
+set_property file_type {VHDL 2008} [get_files {tb_top.vhd tb_edid.vhd tb_hdmi_in.vhd}]
 set_property top pynq_z2_top [current_fileset]
 set_property top tb_top [get_filesets sim_1]
 set_property -name xsim.simulate.runtime -value all -objects [get_filesets sim_1]
 
-# Processing system with the board preset, used as the 100 MHz clock source
+# Processing system with the board preset, used as the 100 MHz and 200 MHz clock source
 create_bd_design ps_system
 set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7 ps7]
 apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 \
   -config {make_external "FIXED_IO, DDR" apply_board_preset "1"} $ps
 set_property -dict [list CONFIG.PCW_USE_M_AXI_GP0 0 CONFIG.PCW_EN_CLK0_PORT 1 \
-  CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ 100] $ps
+  CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ 100 \
+  CONFIG.PCW_EN_CLK1_PORT 1 CONFIG.PCW_FPGA1_PERIPHERAL_FREQMHZ 200] $ps
 create_bd_port -dir O -type clk clk_100
 connect_bd_net [get_bd_pins ps7/FCLK_CLK0] [get_bd_ports clk_100]
+create_bd_port -dir O -type clk clk_200
+connect_bd_net [get_bd_pins ps7/FCLK_CLK1] [get_bd_ports clk_200]
 validate_bd_design
 save_bd_design
 set bd [get_files ps_system.bd]
@@ -43,9 +47,12 @@ add_files -norecurse [list [make_wrapper -files $bd -top]]
 # VIO: live status and control from Vivado
 create_ip -name vio -vendor xilinx.com -library ip -module_name vio_debug
 set_property -dict [list \
-  CONFIG.C_NUM_PROBE_IN 6 CONFIG.C_NUM_PROBE_OUT 5 \
+  CONFIG.C_NUM_PROBE_IN 12 CONFIG.C_NUM_PROBE_OUT 7 \
   CONFIG.C_PROBE_IN0_WIDTH 1 CONFIG.C_PROBE_IN1_WIDTH 1 CONFIG.C_PROBE_IN2_WIDTH 2 \
   CONFIG.C_PROBE_IN3_WIDTH 3 CONFIG.C_PROBE_IN4_WIDTH 1 CONFIG.C_PROBE_IN5_WIDTH 16 \
+  CONFIG.C_PROBE_IN6_WIDTH 7 CONFIG.C_PROBE_IN7_WIDTH 12 CONFIG.C_PROBE_IN8_WIDTH 12 \
+  CONFIG.C_PROBE_IN9_WIDTH 15 CONFIG.C_PROBE_IN10_WIDTH 18 CONFIG.C_PROBE_IN11_WIDTH 16 \
+  CONFIG.C_PROBE_OUT5_WIDTH 1 CONFIG.C_PROBE_OUT6_WIDTH 1 \
   CONFIG.C_PROBE_OUT0_WIDTH 2 CONFIG.C_PROBE_OUT1_WIDTH 1 CONFIG.C_PROBE_OUT2_WIDTH 3 \
   CONFIG.C_PROBE_OUT3_WIDTH 1 CONFIG.C_PROBE_OUT4_WIDTH 4] [get_ips vio_debug]
 

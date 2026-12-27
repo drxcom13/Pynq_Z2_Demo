@@ -29,6 +29,26 @@ set_property -dict { PACKAGE_PIN J18 IOSTANDARD TMDS_33 } [get_ports {hdmi_tx_d_
 set_property -dict { PACKAGE_PIN H18 IOSTANDARD TMDS_33 } [get_ports {hdmi_tx_d_n[2]}]
 set_property -dict { PACKAGE_PIN R19 IOSTANDARD LVCMOS33 } [get_ports hdmi_tx_hpdn]
 
+## HDMI RX (connector J10)
+set_property -dict { PACKAGE_PIN N18 IOSTANDARD TMDS_33 } [get_ports hdmi_rx_clk_p]
+set_property -dict { PACKAGE_PIN P19 IOSTANDARD TMDS_33 } [get_ports hdmi_rx_clk_n]
+set_property -dict { PACKAGE_PIN V20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_p[0]}]
+set_property -dict { PACKAGE_PIN W20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_n[0]}]
+set_property -dict { PACKAGE_PIN T20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_p[1]}]
+set_property -dict { PACKAGE_PIN U20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_n[1]}]
+set_property -dict { PACKAGE_PIN N20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_p[2]}]
+set_property -dict { PACKAGE_PIN P20 IOSTANDARD TMDS_33 } [get_ports {hdmi_rx_d_n[2]}]
+set_property -dict { PACKAGE_PIN T19 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_hpd]
+set_property -dict { PACKAGE_PIN U14 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_scl]
+set_property -dict { PACKAGE_PIN U15 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_sda]
+
+## Slide switch SW0
+set_property -dict { PACKAGE_PIN M20 IOSTANDARD LVCMOS33 } [get_ports sw]
+
+## HDMI input clock at 720p60. The sampling point is found at run time.
+create_clock -name hdmi_rx_clk -period 13.468 [get_ports hdmi_rx_clk_p]
+set_false_path -from [get_ports {hdmi_rx_d_p[*]}]
+
 ## Slow signals, asynchronous to the clock
-set_false_path -from [get_ports {btn[*] hdmi_tx_hpdn}]
-set_false_path -to   [get_ports {led[*] led4_* led5_*}]
+set_false_path -from [get_ports {btn[*] sw hdmi_tx_hpdn hdmi_rx_scl hdmi_rx_sda}]
+set_false_path -to   [get_ports {led[*] led4_* led5_* hdmi_rx_hpd hdmi_rx_sda}]

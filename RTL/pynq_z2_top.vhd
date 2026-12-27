@@ -1,5 +1,5 @@
 -- PYNQ-Z2 top level: processing system (clock source) and the demo core.
--- The PS supplies a stable 100 MHz clock. The 125 MHz clock on pin H16 comes
+-- The PS supplies stable 100 MHz and 200 MHz clocks. The 125 MHz clock on pin H16 comes
 -- from the Ethernet PHY and drops out periodically while no network link is up.
 library ieee;
 use ieee.std_logic_1164.all;
@@ -15,6 +15,14 @@ entity pynq_z2_top is
     hdmi_tx_d_p   : out   std_logic_vector(2 downto 0);
     hdmi_tx_d_n   : out   std_logic_vector(2 downto 0);
     hdmi_tx_hpdn  : in    std_logic;
+    sw            : in    std_logic;
+    hdmi_rx_clk_p : in    std_logic;
+    hdmi_rx_clk_n : in    std_logic;
+    hdmi_rx_d_p   : in    std_logic_vector(2 downto 0);
+    hdmi_rx_d_n   : in    std_logic_vector(2 downto 0);
+    hdmi_rx_hpd   : out   std_logic;
+    hdmi_rx_scl   : in    std_logic;
+    hdmi_rx_sda   : inout std_logic;
 
     -- dedicated PS pins
     DDR_addr          : inout std_logic_vector(14 downto 0);
@@ -42,12 +50,13 @@ entity pynq_z2_top is
 end entity;
 
 architecture rtl of pynq_z2_top is
-  signal clk_100 : std_logic;
+  signal clk_100, clk_200 : std_logic;
 begin
 
   u_ps : entity work.ps_system_wrapper
     port map (
       clk_100           => clk_100,
+      clk_200           => clk_200,
       DDR_addr          => DDR_addr,
       DDR_ba            => DDR_ba,
       DDR_cas_n         => DDR_cas_n,
@@ -73,6 +82,8 @@ begin
   u_core : entity work.demo_core
     port map (
       clk_100       => clk_100,
+      clk_200       => clk_200,
+      sw            => sw,
       btn           => btn,
       led           => led,
       led4_r        => led4_r,
@@ -85,6 +96,13 @@ begin
       hdmi_tx_clk_n => hdmi_tx_clk_n,
       hdmi_tx_d_p   => hdmi_tx_d_p,
       hdmi_tx_d_n   => hdmi_tx_d_n,
-      hdmi_tx_hpdn  => hdmi_tx_hpdn);
+      hdmi_tx_hpdn  => hdmi_tx_hpdn,
+      hdmi_rx_clk_p => hdmi_rx_clk_p,
+      hdmi_rx_clk_n => hdmi_rx_clk_n,
+      hdmi_rx_d_p   => hdmi_rx_d_p,
+      hdmi_rx_d_n   => hdmi_rx_d_n,
+      hdmi_rx_hpd   => hdmi_rx_hpd,
+      hdmi_rx_scl   => hdmi_rx_scl,
+      hdmi_rx_sda   => hdmi_rx_sda);
 
 end architecture;

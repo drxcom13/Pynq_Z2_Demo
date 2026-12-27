@@ -9,6 +9,7 @@ entity tb_top is end entity;
 
 architecture sim of tb_top is
   signal clk_100 : std_logic := '0';
+  signal clk_200 : std_logic := '0';
   signal btn : std_logic_vector(1 downto 0) := "00";
   signal led : std_logic_vector(3 downto 0);
   signal r4, g4, b4, r5, g5, b5, cp, cn : std_logic;
@@ -39,6 +40,7 @@ architecture sim of tb_top is
                                x"FF00FF", x"FF0000", x"0000FF", x"000000");
 begin
   clk_100 <= not clk_100 after 5 ns;
+  clk_200 <= not clk_200 after 2.5 ns;
 
   -- explicit finish, because the MMCM model never stops generating events
   process
@@ -51,7 +53,14 @@ begin
 
   dut : entity work.demo_core
     generic map (G_DEBUG => false, G_BTN_STABLE => 100)
-    port map (clk_100, btn, led, r4, g4, b4, r5, g5, b5, cp, cn, dp, dn, hpdn);
+    port map (clk_100 => clk_100, clk_200 => clk_200, btn => btn, sw => '1', led => led,
+      led4_r => r4, led4_g => g4, led4_b => b4, led5_r => r5, led5_g => g5, led5_b => b5,
+      hdmi_tx_clk_p => cp, hdmi_tx_clk_n => cn, hdmi_tx_d_p => dp, hdmi_tx_d_n => dn,
+      hdmi_tx_hpdn => hpdn, hdmi_rx_clk_p => '0', hdmi_rx_clk_n => '1',
+      hdmi_rx_d_p => "000", hdmi_rx_d_n => "111", hdmi_rx_hpd => open,
+      hdmi_rx_scl => 'H', hdmi_rx_sda => open);
+
+  -- SW0 is on but there is no input, so the patterns must still be shown
 
   -- receiver: bit 0 starts on the rising edge of the TMDS clock
   process
@@ -62,7 +71,7 @@ begin
     variable seen_blank : boolean := false;
   begin
     wait until led(1) = '1';
-    wait for 1 us;
+    wait for 10 us; -- output reset released
     wait until rising_edge(cp); t0 := now;
     wait until rising_edge(cp); bit_t := (now - t0) / 10;
     report "pixel period = " & time'image(now - t0);

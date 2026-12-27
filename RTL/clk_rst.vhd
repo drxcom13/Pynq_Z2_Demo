@@ -11,7 +11,8 @@ entity clk_rst is
   port (
     clk_100  : in  std_logic; -- already on a global buffer
     clk_pix  : out std_logic;
-    clk_x5   : out std_logic;
+    pix_mmcm : out std_logic; -- unbuffered, for the output clock multiplexer
+    x5_mmcm  : out std_logic;
     rst_pix  : out std_logic; -- active high, released synchronously
     locked   : out std_logic
   );
@@ -56,7 +57,6 @@ begin
 
   u_bufg_fb  : BUFG port map (I => fb,    O => fb_buf);
   u_bufg_pix : BUFG port map (I => pix_u, O => pix_i);
-  u_bufg_x5  : BUFG port map (I => x5_u,  O => clk_x5);
 
   process (pix_i, locked_i)
   begin
@@ -67,6 +67,8 @@ begin
     end if;
   end process;
 
+  pix_mmcm <= pix_u;
+  x5_mmcm  <= x5_u;
   clk_pix <= pix_i;
   rst_pix <= rst_sr(rst_sr'high);
   locked  <= locked_i;
