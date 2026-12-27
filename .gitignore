@@ -5,6 +5,7 @@ Output/
 Doc/reports/
 # Vivado and simulator leftovers
 .Xil/
+NA/
 xsim.dir/
 *.jou
 *.log
