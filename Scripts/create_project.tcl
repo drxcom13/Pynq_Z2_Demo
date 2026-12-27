@@ -21,7 +21,7 @@ add_files -norecurse [glob -directory [file join $root RTL] *.vhd]
 add_files -fileset constrs_1 -norecurse [glob [file join $root Constraints]/*.xdc]
 set_property -dict {USED_IN_SYNTHESIS false PROCESSING_ORDER LATE} [get_files clock_crossing.xdc]
 add_files -fileset sim_1 -norecurse [glob -directory [file join $root Testbenches] *.vhd]
-set_property file_type {VHDL 2008} [get_files {tb_top.vhd tb_edid.vhd tb_hdmi_in.vhd}]
+set_property file_type {VHDL 2008} [get_files {tb_top.vhd tb_edid.vhd tb_hdmi_in.vhd tb_camera.vhd}]
 set_property top pynq_z2_top [current_fileset]
 set_property top tb_top [get_filesets sim_1]
 set_property -name xsim.simulate.runtime -value all -objects [get_filesets sim_1]
@@ -47,11 +47,15 @@ add_files -norecurse [list [make_wrapper -files $bd -top]]
 # VIO: live status and control from Vivado
 create_ip -name vio -vendor xilinx.com -library ip -module_name vio_debug
 set_property -dict [list \
-  CONFIG.C_NUM_PROBE_IN 12 CONFIG.C_NUM_PROBE_OUT 7 \
+  CONFIG.C_NUM_PROBE_IN 19 CONFIG.C_NUM_PROBE_OUT 10 \
   CONFIG.C_PROBE_IN0_WIDTH 1 CONFIG.C_PROBE_IN1_WIDTH 1 CONFIG.C_PROBE_IN2_WIDTH 2 \
   CONFIG.C_PROBE_IN3_WIDTH 3 CONFIG.C_PROBE_IN4_WIDTH 1 CONFIG.C_PROBE_IN5_WIDTH 16 \
   CONFIG.C_PROBE_IN6_WIDTH 7 CONFIG.C_PROBE_IN7_WIDTH 12 CONFIG.C_PROBE_IN8_WIDTH 12 \
   CONFIG.C_PROBE_IN9_WIDTH 15 CONFIG.C_PROBE_IN10_WIDTH 18 CONFIG.C_PROBE_IN11_WIDTH 16 \
+  CONFIG.C_PROBE_IN12_WIDTH 4 CONFIG.C_PROBE_IN13_WIDTH 16 CONFIG.C_PROBE_IN14_WIDTH 12 \
+  CONFIG.C_PROBE_IN15_WIDTH 12 CONFIG.C_PROBE_IN16_WIDTH 8 CONFIG.C_PROBE_IN17_WIDTH 16 \
+  CONFIG.C_PROBE_IN18_WIDTH 11 \
+  CONFIG.C_PROBE_OUT7_WIDTH 1 CONFIG.C_PROBE_OUT8_WIDTH 1 CONFIG.C_PROBE_OUT9_WIDTH 1 \
   CONFIG.C_PROBE_OUT5_WIDTH 1 CONFIG.C_PROBE_OUT6_WIDTH 1 \
   CONFIG.C_PROBE_OUT0_WIDTH 2 CONFIG.C_PROBE_OUT1_WIDTH 1 CONFIG.C_PROBE_OUT2_WIDTH 3 \
   CONFIG.C_PROBE_OUT3_WIDTH 1 CONFIG.C_PROBE_OUT4_WIDTH 4] [get_ips vio_debug]

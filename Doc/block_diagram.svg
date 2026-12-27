@@ -24,8 +24,9 @@ text{fill:#0f172a;text-anchor:middle;font-size:13px}
 <text class="l s" x="480" y="110">clk_pix 74.25 MHz: all logic</text><text class="l s" x="480" y="129">clk_x5 371.25 MHz: serializers</text><text class="l s" x="480" y="148">rst_pix: reset</text>
 
 <!-- planned -->
-<rect class="f" x="705" y="85" width="180" height="80"/><text class="h g" x="795" y="119">Camera</text><text class="g" x="795" y="141">planned source</text>
-<path class="q" d="M825 165V248" marker-end="url(#p)"/>
+<rect class="v" x="745" y="75" width="200" height="95"/><text class="h" x="845" y="102">camera</text><text x="845" y="122">SCCB setup, capture</text><text x="845" y="140">frame buffer 640x480</text><text x="845" y="158">1.5x enlargement</text>
+<rect class="e" x="1180" y="22" width="160" height="56"/><text class="h" x="1260" y="46">OV7670</text><text x="1260" y="66">Raspberry Pi header</text>
+<path d="M825 170V248" marker-end="url(#a)"/><path d="M1180 60H1000V122H947" marker-end="url(#a)"/>
 <rect class="f" x="1180" y="95" width="160" height="60"/><text class="h g" x="1260" y="121">LCD</text><text class="g" x="1260" y="141">planned output</text>
 <path class="q" d="M870 295V215H1260V157" marker-end="url(#p)"/>
 
@@ -45,7 +46,7 @@ text{fill:#0f172a;text-anchor:middle;font-size:13px}
 <path d="M1100 295H1178" marker-end="url(#a)"/><text class="l" x="1154" y="286">TMDS</text>
 
 <!-- control -->
-<rect class="e" x="20" y="445" width="150" height="60"/><text class="h" x="95" y="471">BTN0, BTN1, SW0</text><text x="95" y="491">D19, D20, M20</text>
+<rect class="e" x="20" y="445" width="150" height="60"/><text class="h" x="95" y="471">BTN0–1, SW0–1</text><text x="95" y="491">D19, D20, M20, M19</text>
 <rect class="c" x="250" y="430" width="170" height="90"/><text class="h" x="335" y="469">2x button</text><text x="335" y="491">10 ms debounce</text>
 <rect class="c" x="500" y="430" width="180" height="90"/><text class="h" x="590" y="460">Control</text><text x="590" y="482">pattern, source, pause,</text><text x="590" y="501">frame counter</text>
 <rect class="c" x="890" y="430" width="210" height="90"/><text class="h" x="995" y="469">LED driver</text><text x="995" y="491">status, PWM for RGB</text>
@@ -65,7 +66,7 @@ text{fill:#0f172a;text-anchor:middle;font-size:13px}
 <path d="M172 685H248" marker-start="url(#a)" marker-end="url(#a)"/><path d="M422 685H498" marker-start="url(#a)" marker-end="url(#a)"/>
 <path d="M335 732V755H825V732" marker-start="url(#a)" marker-end="url(#a)"/>
 <path d="M610 638V522" marker-start="url(#a)" marker-end="url(#a)"/><text class="l s" x="618" y="576">control</text>
-<path d="M705 295V605H755V638" marker-end="url(#a)"/><text class="l s" x="763" y="600">pattern video capture</text>
+<path d="M705 295V605H755V638" marker-end="url(#a)"/><text class="l s" x="763" y="600">pattern or camera capture</text>
 
 <!-- legend -->
 <rect class="v" x="945" y="640" width="16" height="16" style="rx:3px"/><text class="l s" x="970" y="653">video path</text>

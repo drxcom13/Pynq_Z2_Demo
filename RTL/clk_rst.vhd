@@ -13,13 +13,14 @@ entity clk_rst is
     clk_pix  : out std_logic;
     pix_mmcm : out std_logic; -- unbuffered, for the output clock multiplexer
     x5_mmcm  : out std_logic;
+    clk_cam  : out std_logic; -- 24.75 MHz camera clock
     rst_pix  : out std_logic; -- active high, released synchronously
     locked   : out std_logic
   );
 end entity;
 
 architecture rtl of clk_rst is
-  signal fb, fb_buf, pix_u, x5_u, pix_i, locked_i : std_logic;
+  signal fb, fb_buf, pix_u, x5_u, cam_u, pix_i, locked_i : std_logic;
   signal rst_sr : std_logic_vector(7 downto 0) := (others => '1');
   attribute ASYNC_REG : string;
   attribute ASYNC_REG of rst_sr : signal is "TRUE";
@@ -32,7 +33,8 @@ begin
       DIVCLK_DIVIDE    => 5,
       CLKFBOUT_MULT_F  => 37.125,
       CLKOUT0_DIVIDE_F => 10.0,
-      CLKOUT1_DIVIDE   => 2
+      CLKOUT1_DIVIDE   => 2,
+      CLKOUT2_DIVIDE   => 30
     )
     port map (
       CLKIN1    => clk_100,
@@ -43,7 +45,7 @@ begin
       CLKOUT0B  => open,
       CLKOUT1   => x5_u,
       CLKOUT1B  => open,
-      CLKOUT2   => open,
+      CLKOUT2   => cam_u,
       CLKOUT2B  => open,
       CLKOUT3   => open,
       CLKOUT3B  => open,
@@ -56,6 +58,7 @@ begin
     );
 
   u_bufg_fb  : BUFG port map (I => fb,    O => fb_buf);
+  u_bufg_cam : BUFG port map (I => cam_u, O => clk_cam);
   u_bufg_pix : BUFG port map (I => pix_u, O => pix_i);
 
   process (pix_i, locked_i)

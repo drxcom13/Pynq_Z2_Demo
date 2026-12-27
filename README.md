@@ -1,8 +1,8 @@
 # Pynq_Z2_Demo
 
-HDMI test patterns and HDMI input pass-through at 1280x720 @ 60 Hz on the PYNQ-Z2 board (xc7z020clg400-1), with buttons, LEDs and debug over JTAG. Built with Vivado 2021.2, written in VHDL. The video logic runs in the PL. The processor (PS) supplies the clocks and runs no program.
+HDMI test patterns, HDMI input pass-through and an OV7670 camera, shown at 1280x720 @ 60 Hz on the PYNQ-Z2 board (xc7z020clg400-1), with buttons, LEDs and debug over JTAG. Built with Vivado 2021.2, written in VHDL. The video logic runs in the PL. The processor (PS) supplies the clocks and runs no program.
 
-**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input passes simulation; its hardware test is pending.
+**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input locks to a real 1280x720 source and measures a valid, stable picture. The camera passes simulation; its hardware test is pending.
 
 ## Block diagram
 
@@ -11,6 +11,7 @@ HDMI test patterns and HDMI input pass-through at 1280x720 @ 60 Hz on the PYNQ-Z
 - **Clock:** the block design `ps_system` holds the processor with the PYNQ-Z2 board preset (DDR, UART, Ethernet and other peripherals) and supplies 100 MHz and 200 MHz to the PL.
 - **Video:** `video_timing` counts pixels and lines, `pattern_gen` draws the selected pattern, and `hdmi_tx` encodes it and drives the HDMI connector.
 - **HDMI input:** `hdmi_rx` recovers the clock and pixels from HDMI IN, and `edid_slave` tells the source to send 1280x720 @ 60 Hz in DVI mode. SW0 selects this picture for HDMI OUT, which then runs from the input clock, so no frame buffer is needed.
+- **Camera:** `camera` sets up the OV7670 over SCCB, stores its 640x480 picture in block RAM and shows it enlarged to 960x720. SW1 selects it instead of the test patterns.
 - **Control:** the buttons select the pattern and pause the animation, and the LEDs show the status. The pattern changes between frames, so there is no tearing.
 - **Debug:** VIO and ILA are reached from Vivado over the same USB cable that is used for programming.
 - **Dashed lines:** planned extensions, not implemented yet.
@@ -54,13 +55,31 @@ To print the live status (clocks, hot-plug, frame counter):
 
 The configuration is lost when the board is powered off.
 
+## Camera connection
+
+OV7670 module on the Raspberry Pi header. Connect it with the board switched off.
+
+| Camera | FPGA pin | Camera | FPGA pin |
+|---|---|---|---|
+| SIO_C | W19 | D7 | V10 |
+| SIO_D | W18 | D6 | V8 |
+| VSYNC | Y18 | D5 | F20 |
+| HREF | V6 | D4 | F19 |
+| PCLK | W10 | D3 | Y6 |
+| XCLK | Y19 | D2 | Y16 |
+| RESET | 3.3 V | D1 | B20 |
+| PWDN | GND | D0 | W8 |
+
+Power the module from 3.3 V, not 5 V. W18, W19, Y16, Y18 and Y19 are shared with PMOD A, so leave PMOD A empty. Keep the wires short.
+
 ## Operation
 
 | Element | Function |
 |---|---|
 | BTN0 | next pattern (8 patterns) |
 | BTN1 | pause and resume the animation |
-| SW0 | down: test patterns, up: picture from HDMI IN |
+| SW0 | up: picture from HDMI IN (has priority over SW1) |
+| SW1 | up: camera, down: test patterns |
 | LD0 | blinks at about 1 Hz while video is being generated |
 | LD1 | clocks locked |
 | LD2 | monitor connected (hot-plug) |
@@ -68,7 +87,7 @@ The configuration is lost when the board is powered off.
 | LD4 (RGB) | pattern number in binary: R = 4, G = 2, B = 1 |
 | LD5 (RGB) | red: valid picture on HDMI IN, green: BTN0 pressed, blue: BTN1 pressed |
 
-To use the input, connect a source such as a laptop to HDMI IN (J10), set it to 1280x720 at 60 Hz if it does not do so by itself, wait for LD5 red and move SW0 up. Without a valid input the patterns are shown whatever the SW0 position. The buttons, LD0 and the ILA keep following the internal pattern generator.
+To use the input, connect a source such as a laptop to HDMI IN (J10), set it to 1280x720 at 60 Hz if it does not do so by itself, wait for LD5 red and move SW0 up. Without a valid input the picture selected by SW1 is shown whatever the SW0 position, and without a working camera the patterns are shown whatever the SW1 position.
 
 ![Test patterns](Doc/test_patterns.png)
 
@@ -88,11 +107,17 @@ Debug uses the same USB cable as programming (JTAG). After programming, two core
 | `rx_freq_v` | input clock in units of 16 kHz (4641 = 74.25 MHz, shown as hex 1221) |
 | `rx_taps_v`, `rx_eyes_v` | input delay (5 bits) and eye width (6 bits) for channels 2, 1, 0 |
 | `vio_src_en`, `vio_src` | source override: 0 patterns, 1 HDMI input |
+| `cam_state_v` | bit 3 camera selected, 2 SW1, 1 camera set up, 0 camera set up and sending frames |
+| `cam_id_v` | camera identification, 7673 for OV7670, 0000 or FFFF when it does not answer |
+| `cam_width_v`, `cam_height_v`, `cam_fps_v`, `cam_khz_v` | measured picture size (280 x 1E0 hex), frames per second, PCLK in kHz |
+| `cam_act_v` | lines that change: bit 10 PCLK, 9 VSYNC, 8 HREF, 7..0 D7..D0; shows wiring faults |
+| `vio_cam_en`, `vio_cam` | camera selection override |
+| `vio_cam_test` | 1: colour bars generated by the camera |
 | `vio_btn[1:0]` | virtual buttons (act on a 0 to 1 change) |
 | `vio_pat_en`, `vio_pat` | pattern number override |
 | `vio_led_en`, `vio_led` | LD0..LD3 override |
 
-**ILA `u_core/gen_debug.u_ila`**, signal analyser of the pattern generator, 4096 samples at the pixel clock: `x_v`, `y_v`, `de_v`, `hs_v`, `vs_v`, RGB, `press`, `fe_v` (end of frame). Example trigger: `fe_v = 1`.
+**ILA `u_core/gen_debug.u_ila`**, signal analyser of the pattern or camera picture, 4096 samples at the pixel clock: `x_v`, `y_v`, `de_v`, `hs_v`, `vs_v`, RGB, `press`, `fe_v` (end of frame). Example trigger: `fe_v = 1`.
 
 There is no UART console. The UART on this connector is wired to the processor, so it needs a C program.
 
@@ -101,7 +126,7 @@ There is no UART console. The UART on this connector is wired to the processor, 
 | Folder | Contents |
 |---|---|
 | `RTL` | VHDL sources, top level `pynq_z2_top.vhd` (PS and `demo_core.vhd`) |
-| `Testbenches` | `tb_video` (timing, patterns, TMDS encoder), `tb_top` (patterns, buttons, LEDs, output), `tb_edid` (EDID over I2C), `tb_hdmi_in` (HDMI input to output) |
+| `Testbenches` | `tb_video` (timing, patterns, TMDS encoder), `tb_top` (patterns, buttons, LEDs, output), `tb_edid` (EDID over I2C), `tb_hdmi_in` (HDMI input to output), `tb_camera` (camera setup, capture and display) |
 | `Constraints` | `pynq_z2.xdc` pin assignments and input clock, `clock_crossing.xdc` unrelated clocks (implementation only) |
 | `Scripts` | `create_project.tcl`, `build.tcl`, `program.tcl`, `status.tcl` |
 | `Doc` | drawings; `Doc/reports` holds build reports |
@@ -111,7 +136,7 @@ There is no UART console. The UART on this connector is wired to the processor, 
 
 ## Extending
 
-Every video source produces the `t_video` type from `video_pkg.vhd`, and every output consumes it. The HDMI input shows how to add one: it is selected by the output source logic in `demo_core.vhd`, which also switches the output clock. A camera will be a further source and an LCD a further output. A source with a different frame rate will need a frame buffer, most likely in DDR through the PS.
+Every video source produces the `t_video` type from `video_pkg.vhd`, and every output consumes it. The camera shows how to add a source with its own frame rate, using a frame buffer; the HDMI input shows a source that also supplies the output clock. Both are selected in `demo_core.vhd`. An LCD will be a further output. The camera buffer uses most of the block RAM, so another buffer would have to go to DDR through the PS.
 
 ## Notes
 
@@ -119,5 +144,6 @@ Every video source produces the `t_video` type from `video_pkg.vhd`, and every o
 - The pixel clock is exactly 74.25 MHz, derived from the 100 MHz PS clock by one MMCM.
 - Input and output are in DVI mode: video only, no audio. The input supports 1280x720 @ 60 Hz only and does not support HDCP, so protected content is not shown.
 - The 125 MHz clock on pin H16 is not used. It comes from the Ethernet PHY and was measured to drop out about every 3 seconds with no processor code running, which reset the design each time.
+- The camera sends RGB565 at about 31 frames per second. Colours are stored with 13 bits to fit the block RAM. There is one buffer, so fast motion can show a horizontal tear.
 - The CDC report lists paths between `pix_0` and `pix_1` in the output stage as critical. Both clocks reach it through one clock multiplexer and never run there together.
 - Vivado reports critical warnings about negative DDR DQS delays. They come from the vendor board preset; the DDR is not used by this design.

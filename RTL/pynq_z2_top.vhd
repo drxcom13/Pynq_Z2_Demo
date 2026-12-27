@@ -23,6 +23,14 @@ entity pynq_z2_top is
     hdmi_rx_hpd   : out   std_logic;
     hdmi_rx_scl   : in    std_logic;
     hdmi_rx_sda   : inout std_logic;
+    sw_cam        : in    std_logic;
+    cam_xclk      : out   std_logic;
+    cam_scl       : out   std_logic;
+    cam_sda       : inout std_logic;
+    cam_pclk      : in    std_logic;
+    cam_vsync     : in    std_logic;
+    cam_href      : in    std_logic;
+    cam_d         : in    std_logic_vector(7 downto 0);
 
     -- dedicated PS pins
     DDR_addr          : inout std_logic_vector(14 downto 0);
@@ -103,6 +111,14 @@ begin
       hdmi_rx_d_n   => hdmi_rx_d_n,
       hdmi_rx_hpd   => hdmi_rx_hpd,
       hdmi_rx_scl   => hdmi_rx_scl,
-      hdmi_rx_sda   => hdmi_rx_sda);
+      hdmi_rx_sda   => hdmi_rx_sda,
+      sw_cam        => sw_cam,
+      cam_xclk      => cam_xclk,
+      cam_scl       => cam_scl,
+      cam_sda       => cam_sda,
+      cam_pclk      => cam_pclk,
+      cam_vsync     => cam_vsync,
+      cam_href      => cam_href,
+      cam_d         => cam_d);
 
 end architecture;

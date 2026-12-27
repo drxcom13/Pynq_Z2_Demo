@@ -42,13 +42,31 @@ set_property -dict { PACKAGE_PIN T19 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_hp
 set_property -dict { PACKAGE_PIN U14 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_scl]
 set_property -dict { PACKAGE_PIN U15 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_sda]
 
-## Slide switch SW0
+## OV7670 camera on the Raspberry Pi header. W18, W19, Y16, Y18 and Y19 are shared
+## with PMOD A, so PMOD A must stay empty.
+set_property -dict { PACKAGE_PIN W19 IOSTANDARD LVCMOS33 DRIVE 8 SLEW SLOW } [get_ports cam_scl]
+set_property -dict { PACKAGE_PIN W18 IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_sda]
+set_property -dict { PACKAGE_PIN Y19 IOSTANDARD LVCMOS33 DRIVE 8 SLEW SLOW } [get_ports cam_xclk]
+set_property -dict { PACKAGE_PIN W10 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_pclk]
+set_property -dict { PACKAGE_PIN Y18 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_vsync]
+set_property -dict { PACKAGE_PIN V6 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_href]
+set_property -dict { PACKAGE_PIN V10 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[7]}]
+set_property -dict { PACKAGE_PIN V8 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[6]}]
+set_property -dict { PACKAGE_PIN F20 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[5]}]
+set_property -dict { PACKAGE_PIN F19 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[4]}]
+set_property -dict { PACKAGE_PIN Y6 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[3]}]
+set_property -dict { PACKAGE_PIN Y16 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[2]}]
+set_property -dict { PACKAGE_PIN B20 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[1]}]
+set_property -dict { PACKAGE_PIN W8 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[0]}]
+
+## Slide switches SW0 and SW1
 set_property -dict { PACKAGE_PIN M20 IOSTANDARD LVCMOS33 } [get_ports sw]
+set_property -dict { PACKAGE_PIN M19 IOSTANDARD LVCMOS33 } [get_ports sw_cam]
 
 ## HDMI input clock at 720p60. The sampling point is found at run time.
 create_clock -name hdmi_rx_clk -period 13.468 [get_ports hdmi_rx_clk_p]
 set_false_path -from [get_ports {hdmi_rx_d_p[*]}]
 
 ## Slow signals, asynchronous to the clock
-set_false_path -from [get_ports {btn[*] sw hdmi_tx_hpdn hdmi_rx_scl hdmi_rx_sda}]
-set_false_path -to   [get_ports {led[*] led4_* led5_* hdmi_rx_hpd hdmi_rx_sda}]
+set_false_path -from [get_ports {btn[*] sw sw_cam cam_sda cam_pclk cam_vsync cam_href cam_d[*] hdmi_tx_hpdn hdmi_rx_scl hdmi_rx_sda}]
+set_false_path -to   [get_ports {led[*] led4_* led5_* hdmi_rx_hpd hdmi_rx_sda cam_scl cam_sda cam_xclk}]

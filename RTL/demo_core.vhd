@@ -1,8 +1,10 @@
--- HDMI test patterns and HDMI input pass-through, buttons, LEDs and debug over JTAG.
+-- HDMI test patterns, camera and HDMI input pass-through, buttons, LEDs and debug over JTAG.
 -- All logic of the design; the PS clock source is added in pynq_z2_top.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+library unisim;
+use unisim.vcomponents.all;
 use work.video_pkg.all;
 
 entity demo_core is
@@ -35,7 +37,15 @@ entity demo_core is
     hdmi_rx_d_n   : in  std_logic_vector(2 downto 0);
     hdmi_rx_hpd   : out std_logic;                    -- hot-plug to the source
     hdmi_rx_scl   : in  std_logic;                    -- EDID I2C bus
-    hdmi_rx_sda   : inout std_logic
+    hdmi_rx_sda   : inout std_logic;
+    sw_cam        : in  std_logic := '0';             -- SW1: '1' shows the camera
+    cam_xclk      : out std_logic;                    -- OV7670 camera
+    cam_scl       : out std_logic;
+    cam_sda       : inout std_logic;
+    cam_pclk      : in  std_logic := '0';
+    cam_vsync     : in  std_logic := '0';
+    cam_href      : in  std_logic := '0';
+    cam_d         : in  std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity;
 
@@ -56,13 +66,23 @@ architecture rtl of demo_core is
       probe_in9  : in  std_logic_vector(14 downto 0);
       probe_in10 : in  std_logic_vector(17 downto 0);
       probe_in11 : in  std_logic_vector(15 downto 0);
+      probe_in12 : in  std_logic_vector(3 downto 0);
+      probe_in13 : in  std_logic_vector(15 downto 0);
+      probe_in14 : in  std_logic_vector(11 downto 0);
+      probe_in15 : in  std_logic_vector(11 downto 0);
+      probe_in16 : in  std_logic_vector(7 downto 0);
+      probe_in17 : in  std_logic_vector(15 downto 0);
+      probe_in18 : in  std_logic_vector(10 downto 0);
       probe_out0 : out std_logic_vector(1 downto 0);
       probe_out1 : out std_logic_vector(0 downto 0);
       probe_out2 : out std_logic_vector(2 downto 0);
       probe_out3 : out std_logic_vector(0 downto 0);
       probe_out4 : out std_logic_vector(3 downto 0);
       probe_out5 : out std_logic_vector(0 downto 0);
-      probe_out6 : out std_logic_vector(0 downto 0)
+      probe_out6 : out std_logic_vector(0 downto 0);
+      probe_out7 : out std_logic_vector(0 downto 0);
+      probe_out8 : out std_logic_vector(0 downto 0);
+      probe_out9 : out std_logic_vector(0 downto 0)
     );
   end component;
 
@@ -82,8 +102,25 @@ architecture rtl of demo_core is
 
   signal clk_pix, rst, locked : std_logic; -- internal pixel clock domain
   signal pix_0, x5_0, pix_1, x5_1 : std_logic;
-  signal timing, timing_q : t_timing := C_TIMING_IDLE;
-  signal video     : t_video;
+  signal timing    : t_timing;
+  signal video     : t_video := C_VIDEO_IDLE; -- internal source: pattern or camera
+
+  -- the pattern is delayed to match the camera path (5 cycles after timing)
+  type t_timing_dly is array (1 to 6) of t_timing;
+  type t_video_dly  is array (1 to 4) of t_video;
+  signal timing_dly : t_timing_dly := (others => C_TIMING_IDLE);
+  signal pat_dly    : t_video_dly := (others => C_VIDEO_IDLE);
+  signal pat_video, cam_video : t_video;
+
+  -- camera
+  signal clk_cam, cam_sda_low, cam_valid, cam_ready : std_logic;
+  signal cam_id, cam_khz : std_logic_vector(15 downto 0);
+  signal cam_width, cam_height : std_logic_vector(11 downto 0);
+  signal cam_fps    : std_logic_vector(7 downto 0);
+  signal cam_act    : std_logic_vector(10 downto 0);
+  signal sw_cam_sync : std_logic_vector(1 downto 0) := "00";
+  signal cam_sel    : std_logic := '0'; -- '1' = camera instead of the pattern
+  signal vio_cam_en, vio_cam, vio_cam_test : std_logic_vector(0 downto 0) := "0";
   signal frame_end : std_logic;
 
   signal btn_level, btn_press : std_logic_vector(1 downto 0);
@@ -140,10 +177,11 @@ architecture rtl of demo_core is
   attribute ASYNC_REG of rx_sync  : signal is "TRUE";
   attribute ASYNC_REG of sw_sync  : signal is "TRUE";
   attribute ASYNC_REG of div_sync : signal is "TRUE";
+  attribute ASYNC_REG of sw_cam_sync : signal is "TRUE";
 begin
 
   u_clk : entity work.clk_rst
-    port map (clk_100 => clk_100, clk_pix => clk_pix, pix_mmcm => pix_0, x5_mmcm => x5_0,
+    port map (clk_100 => clk_100, clk_pix => clk_pix, pix_mmcm => pix_0, x5_mmcm => x5_0, clk_cam => clk_cam,
               rst_pix => rst, locked => locked);
 
   ---------------------------------------------------------------- video
@@ -152,7 +190,40 @@ begin
 
   u_pattern : entity work.pattern_gen
     port map (clk => clk_pix, rst => rst, timing => timing, frame_end => frame_end,
-              pattern => pat_sel, pause => pause, video => video);
+              pattern => pat_sel, pause => pause, video => pat_video);
+
+  ---------------------------------------------------------------- camera
+  u_camera : entity work.camera
+    port map (clk => clk_pix, rst => rst, clk_fast => clk_200, timing => timing,
+              test => vio_cam_test(0), video => cam_video, valid => cam_valid,
+              cam_scl => cam_scl, cam_sda => cam_sda, sda_low => cam_sda_low,
+              cam_pclk => cam_pclk, cam_vsync => cam_vsync, cam_href => cam_href, cam_d => cam_d,
+              ready => cam_ready, id => cam_id, width => cam_width, height => cam_height,
+              fps => cam_fps, pclk_khz => cam_khz, activity => cam_act);
+  cam_sda <= '0' when cam_sda_low = '1' else 'Z';
+
+  u_xclk : ODDR
+    generic map (DDR_CLK_EDGE => "SAME_EDGE")
+    port map (C => clk_cam, CE => '1', D1 => '1', D2 => '0', R => '0', S => '0', Q => cam_xclk);
+
+  -- SW1 selects the camera. The source changes between frames, and the pattern
+  -- is shown while there is no camera picture.
+  process (clk_pix)
+  begin
+    if rising_edge(clk_pix) then
+      sw_cam_sync <= sw_cam_sync(0) & sw_cam;
+      timing_dly  <= timing & timing_dly(1 to 5);
+      pat_dly     <= pat_video & pat_dly(1 to 3);
+      if timing.vs = '1' then
+        if vio_cam_en = "1" then
+          cam_sel <= vio_cam(0) and cam_valid;
+        else
+          cam_sel <= sw_cam_sync(1) and cam_valid;
+        end if;
+      end if;
+      if cam_sel = '1' then video <= cam_video; else video <= pat_dly(4); end if;
+    end if;
+  end process;
 
   ---------------------------------------------------------------- HDMI input
   u_rx : entity work.hdmi_rx
@@ -266,7 +337,6 @@ begin
       hpd_sync <= hpd_sync(0) & (not hdmi_tx_hpdn);
       vbtn_q   <= vio_btn;
       press    <= btn_press or (vio_btn and not vbtn_q);
-      timing_q <= timing; -- aligned with video for the ILA
       pwm_cnt  <= pwm_cnt + 1;
       if pwm_cnt < 24 then pwm <= '1'; else pwm <= '0'; end if;
 
@@ -316,6 +386,11 @@ begin
     signal rx_taps_v : std_logic_vector(14 downto 0);
     signal rx_eyes_v : std_logic_vector(17 downto 0);
     signal rx_freq_v : std_logic_vector(15 downto 0);
+    signal cam_state_v : std_logic_vector(3 downto 0);
+    signal cam_id_v, cam_khz_v : std_logic_vector(15 downto 0);
+    signal cam_width_v, cam_height_v : std_logic_vector(11 downto 0);
+    signal cam_fps_v : std_logic_vector(7 downto 0);
+    signal cam_act_v : std_logic_vector(10 downto 0);
   begin
     locked_v(0) <= locked;
     hpd_v(0)    <= hpd_sync(1);
@@ -324,8 +399,8 @@ begin
     hs_v(0)     <= video.hs;
     vs_v(0)     <= video.vs;
     fe_v(0)     <= frame_end;
-    x_v         <= std_logic_vector(timing_q.x);
-    y_v         <= std_logic_vector(timing_q.y);
+    x_v         <= std_logic_vector(timing_dly(6).x);
+    y_v         <= std_logic_vector(timing_dly(6).y);
     pat_v       <= pat_sel;
     frame_v     <= std_logic_vector(frame_cnt);
 
@@ -339,8 +414,16 @@ begin
         rx_height_v <= rx_height;
         rx_taps_v   <= rx_taps;
         rx_eyes_v   <= rx_eyes;
+        cam_state_v <= cam_sel & sw_cam_sync(1) & cam_ready & cam_valid;
       end if;
     end process;
+
+    cam_id_v     <= cam_id;
+    cam_khz_v    <= cam_khz;
+    cam_width_v  <= cam_width;
+    cam_height_v <= cam_height;
+    cam_fps_v    <= cam_fps;
+    cam_act_v    <= cam_act;
 
     u_vio : vio_debug
       port map (
@@ -349,9 +432,13 @@ begin
         probe_in3 => pat_v, probe_in4 => pause_v, probe_in5 => frame_v,
         probe_in6 => rx_state_v, probe_in7 => rx_width_v, probe_in8 => rx_height_v,
         probe_in9 => rx_taps_v, probe_in10 => rx_eyes_v, probe_in11 => rx_freq_v,
+        probe_in12 => cam_state_v, probe_in13 => cam_id_v, probe_in14 => cam_width_v,
+        probe_in15 => cam_height_v, probe_in16 => cam_fps_v, probe_in17 => cam_khz_v,
+        probe_in18 => cam_act_v,
         probe_out0 => vio_btn, probe_out1 => vio_pat_en, probe_out2 => vio_pat,
         probe_out3 => vio_led_en, probe_out4 => vio_led,
-        probe_out5 => vio_src_en, probe_out6 => vio_src);
+        probe_out5 => vio_src_en, probe_out6 => vio_src,
+        probe_out7 => vio_cam_en, probe_out8 => vio_cam, probe_out9 => vio_cam_test);
 
     u_ila : ila_video
       port map (
