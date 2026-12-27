@@ -15,13 +15,13 @@ text{fill:#0f172a;text-anchor:middle;font-size:13px}
 </style>
 <rect width="1360" height="800" fill="#fff" style="rx:0"/>
 <rect x="210" y="40" width="920" height="740" fill="#fafafa" stroke="#0f172a"/>
-<text class="h s" x="226" y="66">FPGA (PL) xc7z020, pynq_z2_top</text>
+<text class="h s" x="226" y="66">FPGA (PL) xc7z020, demo_core</text>
 
 <!-- clocks -->
-<rect class="e" x="20" y="95" width="150" height="60"/><text class="h" x="95" y="121">125 MHz clock</text><text x="95" y="141">Ethernet PHY, H16</text>
+<rect class="e" x="20" y="95" width="150" height="60"/><text class="h" x="95" y="121">PS (ps_system)</text><text x="95" y="141">FCLK_CLK0, 100 MHz</text>
 <rect class="k" x="250" y="85" width="170" height="80"/><text class="h" x="335" y="119">clk_rst</text><text x="335" y="141">MMCM, reset</text>
 <path d="M170 125H248" marker-end="url(#a)"/><path d="M420 125H470" marker-end="url(#a)"/>
-<text class="l s" x="480" y="110">clk_pix 74.375 MHz: all logic</text><text class="l s" x="480" y="129">clk_x5 371.875 MHz: serializers</text><text class="l s" x="480" y="148">rst_pix: reset</text>
+<text class="l s" x="480" y="110">clk_pix 74.25 MHz: all logic</text><text class="l s" x="480" y="129">clk_x5 371.25 MHz: serializers</text><text class="l s" x="480" y="148">rst_pix: reset</text>
 
 <!-- planned -->
 <rect class="f" x="705" y="85" width="180" height="80"/><text class="h g" x="795" y="119">HDMI input, camera</text><text class="g" x="795" y="141">planned sources</text>

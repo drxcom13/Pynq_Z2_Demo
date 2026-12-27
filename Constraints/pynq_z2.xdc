@@ -1,9 +1,5 @@
 ## Pins from PYNQ-Z2 v1.0.xdc, port names as in the vendor file
 
-## 125 MHz clock (from the Ethernet PHY)
-set_property -dict { PACKAGE_PIN H16 IOSTANDARD LVCMOS33 } [get_ports sysclk]
-create_clock -name sysclk -period 8.000 [get_ports sysclk]
-
 ## Buttons BTN0, BTN1
 set_property -dict { PACKAGE_PIN D19 IOSTANDARD LVCMOS33 } [get_ports {btn[0]}]
 set_property -dict { PACKAGE_PIN D20 IOSTANDARD LVCMOS33 } [get_ports {btn[1]}]

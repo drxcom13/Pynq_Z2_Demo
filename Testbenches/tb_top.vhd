@@ -1,4 +1,4 @@
--- Full design (without ILA/VIO): TMDS receiver on the HDMI pins, buttons and LEDs.
+-- Demo core without ILA/VIO: TMDS receiver on the HDMI pins, buttons and LEDs.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -8,7 +8,7 @@ use std.env.finish;
 entity tb_top is end entity;
 
 architecture sim of tb_top is
-  signal sysclk : std_logic := '0';
+  signal clk_100 : std_logic := '0';
   signal btn : std_logic_vector(1 downto 0) := "00";
   signal led : std_logic_vector(3 downto 0);
   signal r4, g4, b4, r5, g5, b5, cp, cn : std_logic;
@@ -38,7 +38,7 @@ architecture sim of tb_top is
   constant C_BARS : t_bars := (x"FFFFFF", x"FFFF00", x"00FFFF", x"00FF00",
                                x"FF00FF", x"FF0000", x"0000FF", x"000000");
 begin
-  sysclk <= not sysclk after 4 ns;
+  clk_100 <= not clk_100 after 5 ns;
 
   -- explicit finish, because the MMCM model never stops generating events
   process
@@ -49,9 +49,9 @@ begin
     finish;
   end process;
 
-  dut : entity work.pynq_z2_top
+  dut : entity work.demo_core
     generic map (G_DEBUG => false, G_BTN_STABLE => 100)
-    port map (sysclk, btn, led, r4, g4, b4, r5, g5, b5, cp, cn, dp, dn, hpdn);
+    port map (clk_100, btn, led, r4, g4, b4, r5, g5, b5, cp, cn, dp, dn, hpdn);
 
   -- receiver: bit 0 starts on the rising edge of the TMDS clock
   process

@@ -1,23 +1,19 @@
-# Programs the PL over JTAG (USB PROG UART, J8) and prints the VIO status.
-# vivado -mode batch -source Scripts/program.tcl
-set root [file normalize [file join [file dirname [info script]] ..]]
-set out  [file join $root Output]
+# Starts the PS clocks and programs the PL over JTAG (USB PROG UART, J8).
+# Run with XSCT from Vitis: xsct.bat Scripts/program.tcl
+set out [file join [file dirname [file normalize [info script]]] .. Output]
 
-open_hw_manager
-connect_hw_server
-open_hw_target
-set dev [lindex [get_hw_devices xc7z020*] 0]
-if {$dev eq ""} { error "No xc7z020 device found on JTAG" }
-current_hw_device $dev
-set_property PROGRAM.FILE [file join $out pynq_z2_top.bit] $dev
-set_property PROBES.FILE  [file join $out pynq_z2_top.ltx] $dev
-set_property FULL_PROBES.FILE [file join $out pynq_z2_top.ltx] $dev
-program_hw_devices $dev
-refresh_hw_device $dev
+connect -url tcp:127.0.0.1:3121
+targets -set -nocase -filter {name =~ "APU*"}
+rst -system
+after 1000
+source [file join $out ps7_init.tcl]
+ps7_init
 
-set vio [get_hw_vios -of_objects $dev]
-refresh_hw_vio $vio
-foreach p [get_hw_probes -of_objects $vio -filter {TYPE == vio_input}] {
-  puts "[get_property NAME $p] = [get_property INPUT_VALUE $p]"
-}
-close_hw_manager
+targets -set -nocase -filter {name =~ "xc7z020*"}
+fpga -file [file join $out pynq_z2_top.bit]
+
+# Opens the PS-PL level shifters, so the PS clock reaches the PL
+targets -set -nocase -filter {name =~ "APU*"}
+ps7_post_config
+disconnect
+puts "PROGRAMMED"

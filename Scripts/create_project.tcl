@@ -10,9 +10,10 @@ foreach d [glob -nocomplain -directory $work $name.*] {
   for {set i 0} {$i < 10 && [catch {file delete -force $d}]} {incr i} { after 2000 }
 }
 create_project -force $name $work -part xc7z020clg400-1
-if {[llength [get_board_parts -quiet tul.com.tw:pynq-z2:part0:1.0]]} {
-  set_property board_part tul.com.tw:pynq-z2:part0:1.0 [current_project]
+if {![llength [get_board_parts -quiet tul.com.tw:pynq-z2:part0:1.0]]} {
+  error "PYNQ-Z2 board files are not installed in Vivado (tul.com.tw:pynq-z2:part0:1.0)"
 }
+set_property board_part tul.com.tw:pynq-z2:part0:1.0 [current_project]
 set_property target_language VHDL [current_project]
 set_property simulator_language Mixed [current_project]
 
@@ -23,6 +24,21 @@ set_property file_type {VHDL 2008} [get_files tb_top.vhd]
 set_property top pynq_z2_top [current_fileset]
 set_property top tb_top [get_filesets sim_1]
 set_property -name xsim.simulate.runtime -value all -objects [get_filesets sim_1]
+
+# Processing system with the board preset, used as the 100 MHz clock source
+create_bd_design ps_system
+set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7 ps7]
+apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 \
+  -config {make_external "FIXED_IO, DDR" apply_board_preset "1"} $ps
+set_property -dict [list CONFIG.PCW_USE_M_AXI_GP0 0 CONFIG.PCW_EN_CLK0_PORT 1 \
+  CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ 100] $ps
+create_bd_port -dir O -type clk clk_100
+connect_bd_net [get_bd_pins ps7/FCLK_CLK0] [get_bd_ports clk_100]
+validate_bd_design
+save_bd_design
+set bd [get_files ps_system.bd]
+generate_target all $bd
+add_files -norecurse [list [make_wrapper -files $bd -top]]
 
 # VIO: live status and control from Vivado
 create_ip -name vio -vendor xilinx.com -library ip -module_name vio_debug
@@ -41,7 +57,7 @@ set_property -dict [list \
   CONFIG.C_PROBE3_WIDTH 1 CONFIG.C_PROBE4_WIDTH 1 CONFIG.C_PROBE5_WIDTH 24 \
   CONFIG.C_PROBE6_WIDTH 2 CONFIG.C_PROBE7_WIDTH 1] [get_ips ila_video]
 
-generate_target all [get_ips]
+generate_target all [get_ips {vio_debug ila_video}]
 update_compile_order -fileset sources_1
 update_compile_order -fileset sim_1
 puts "PROJECT: [file join $work $name.xpr]"

@@ -3,7 +3,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 
 entity button is
-  generic (G_STABLE : positive := 743750); -- 10 ms at 74.375 MHz
+  generic (G_STABLE : positive := 742500); -- 10 ms at 74.25 MHz
   port (
     clk     : in  std_logic;
     rst     : in  std_logic;

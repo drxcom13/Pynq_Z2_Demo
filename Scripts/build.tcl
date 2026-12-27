@@ -1,10 +1,10 @@
-# Synthesis, implementation, bitstream to Output, reports to Doc/reports.
+# Synthesis, implementation, bitstream and PS init script to Output, reports to Doc/reports.
 # vivado -mode batch -source Scripts/build.tcl [-tclargs C:/working/folder]
 set root [file normalize [file join [file dirname [info script]] ..]]
 set work [expr {$argc > 0 ? [file normalize [lindex $argv 0]] : [file join $root Work_Dir]}]
 open_project [file join $work Pynq_Z2_Demo.xpr]
 
-foreach r [get_runs *synth_1] { reset_run $r }
+foreach r [get_runs -filter {IS_SYNTHESIS}] { reset_run $r }
 launch_runs impl_1 -to_step write_bitstream -jobs 2
 wait_on_run impl_1
 if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {
@@ -29,4 +29,5 @@ file mkdir $out
 foreach ext {bit ltx} {
   file copy -force [file join [get_property DIRECTORY [get_runs impl_1]] pynq_z2_top.$ext] $out
 }
+file copy -force [lindex [glob -directory [file join $work Pynq_Z2_Demo.gen sources_1 bd ps_system ip] */ps7_init.tcl] 0] $out
 puts "BITSTREAM: [file join $out pynq_z2_top.bit]"
