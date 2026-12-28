@@ -42,19 +42,19 @@ set_property -dict { PACKAGE_PIN T19 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_hp
 set_property -dict { PACKAGE_PIN U14 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_scl]
 set_property -dict { PACKAGE_PIN U15 IOSTANDARD LVCMOS33 } [get_ports hdmi_rx_sda]
 
-## OV7670 camera on the Raspberry Pi header. W18, W19, Y16, Y18 and Y19 are shared
+## OV7670 camera on the Raspberry Pi header. U19, W18, W19, Y16, Y18 and Y19 are shared
 ## with PMOD A, so PMOD A must stay empty.
 set_property -dict { PACKAGE_PIN W19 IOSTANDARD LVCMOS33 DRIVE 8 SLEW SLOW } [get_ports cam_scl]
 set_property -dict { PACKAGE_PIN W18 IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports cam_sda]
-set_property -dict { PACKAGE_PIN Y19 IOSTANDARD LVCMOS33 DRIVE 8 SLEW SLOW } [get_ports cam_xclk]
+set_property -dict { PACKAGE_PIN Y6 IOSTANDARD LVCMOS33 DRIVE 8 SLEW SLOW } [get_ports cam_xclk]
 set_property -dict { PACKAGE_PIN W10 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_pclk]
-set_property -dict { PACKAGE_PIN Y18 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_vsync]
-set_property -dict { PACKAGE_PIN V6 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_href]
+set_property -dict { PACKAGE_PIN V6 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_vsync]
+set_property -dict { PACKAGE_PIN Y18 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports cam_href]
 set_property -dict { PACKAGE_PIN V10 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[7]}]
 set_property -dict { PACKAGE_PIN V8 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[6]}]
-set_property -dict { PACKAGE_PIN F20 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[5]}]
+set_property -dict { PACKAGE_PIN U19 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[5]}]
 set_property -dict { PACKAGE_PIN F19 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[4]}]
-set_property -dict { PACKAGE_PIN Y6 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[3]}]
+set_property -dict { PACKAGE_PIN Y19 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[3]}]
 set_property -dict { PACKAGE_PIN Y16 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[2]}]
 set_property -dict { PACKAGE_PIN B20 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[1]}]
 set_property -dict { PACKAGE_PIN W8 IOSTANDARD LVCMOS33 PULLDOWN TRUE } [get_ports {cam_d[0]}]

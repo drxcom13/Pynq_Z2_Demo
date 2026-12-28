@@ -2,7 +2,7 @@
 
 HDMI test patterns, HDMI input pass-through and an OV7670 camera, shown at 1280x720 @ 60 Hz on the PYNQ-Z2 board (xc7z020clg400-1), with buttons, LEDs and debug over JTAG. Built with Vivado 2021.2, written in VHDL. The video logic runs in the PL. The processor (PS) supplies the clocks and runs no program.
 
-**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input is confirmed with a real 1280x720 source. The camera passes simulation; its hardware test is pending.
+**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input is confirmed with a real 1280x720 source. The camera is set up and delivers a stable 640x480 picture at 31 frames per second on hardware; picture quality on the monitor is still to be reviewed.
 
 ## Block diagram
 
@@ -63,15 +63,15 @@ OV7670 module on the Raspberry Pi header. Connect it with the board switched off
 |---|---|---|---|---|---|
 | 3V3 | - | 1 | D7 | V10 | 21 |
 | GND | - | 9 | D6 | V8 | 19 |
-| RESET | 3.3 V | 17 | D5 | F20 | 22 |
+| RESET | 3.3 V | 17 | D5 | U19 | 26 |
 | PWDN | GND | 25 | D4 | F19 | 24 |
-| SIO_C | W19 | 5 | D3 | Y6 | 10 |
+| SIO_C | W19 | 5 | D3 | Y19 | 29 |
 | SIO_D | W18 | 3 | D2 | Y16 | 27 |
-| VSYNC | Y18 | 7 | D1 | B20 | 32 |
-| HREF | V6 | 8 | D0 | W8 | 33 |
-| PCLK | W10 | 23 | XCLK | Y19 | 29 |
+| VSYNC | V6 | 8 | D1 | B20 | 32 |
+| HREF | Y18 | 7 | D0 | W8 | 33 |
+| PCLK | W10 | 23 | XCLK | Y6 | 10 |
 
-Power the module from 3.3 V. Header pins 2 and 4 are 5 V, do not use them. W18, W19, Y16, Y18 and Y19 are shared with PMOD A, so leave PMOD A empty. Keep the wires short. Skip RESET and PWDN if the module already ties them itself.
+Power the module from 3.3 V. Header pins 2 and 4 are 5 V, do not use them. U19, W18, W19, Y16, Y18 and Y19 are shared with PMOD A, so leave PMOD A empty. Keep the wires short. Skip RESET and PWDN if the module already ties them itself.
 
 ## Operation
 
