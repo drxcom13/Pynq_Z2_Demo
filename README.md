@@ -71,7 +71,7 @@ OV7670 module on the Raspberry Pi header. Connect it with the board switched off
 | HREF | V6 | 8 | D0 | W8 | 33 |
 | PCLK | W10 | 23 | XCLK | Y19 | 29 |
 
-Power the module from 3.3 V. Header pins 2 and 4 are 5 V, do not use them. W18, W19, Y16, Y18 and Y19 are shared with PMOD A, so leave PMOD A empty. Keep the wires short.
+Power the module from 3.3 V. Header pins 2 and 4 are 5 V, do not use them. W18, W19, Y16, Y18 and Y19 are shared with PMOD A, so leave PMOD A empty. Keep the wires short. Skip RESET and PWDN if the module already ties them itself.
 
 ## Operation
 
