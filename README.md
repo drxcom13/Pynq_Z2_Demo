@@ -2,7 +2,7 @@
 
 HDMI test patterns, HDMI input pass-through and an OV7670 camera, shown at 1280x720 @ 60 Hz on the PYNQ-Z2 board (xc7z020clg400-1), with buttons, LEDs and debug over JTAG. Built with Vivado 2021.2, written in VHDL. The video logic runs in the PL. The processor (PS) supplies the clocks and runs no program.
 
-**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input is confirmed with a real 1280x720 source. The camera is set up and delivers a stable 640x480 picture at 31 frames per second on hardware; picture quality on the monitor is still to be reviewed.
+**Status:** working on the board. Picture on a monitor, hot-plug detection, pattern selection and a stable 60 Hz frame rate are confirmed on hardware. The HDMI input is confirmed with a real 1280x720 source. The OV7670 camera picture (640x480, 31 frames per second) is confirmed on the monitor.
 
 ## Block diagram
 
